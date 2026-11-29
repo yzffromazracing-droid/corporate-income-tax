@@ -27,7 +27,7 @@ var PALETTE = {
 };
 var GROUP_COLOR = {
   ekin: "green", sonkin: "orange",
-  zeiritsu: "blue", zeigaku: "blue", aoiro: "blue", shinkoku: "blue", gaikoku: "blue", kokusai: "blue",
+  keisan: "blue", zeiritsu: "blue", zeigaku: "blue", aoiro: "blue", shinkoku: "blue", gaikoku: "blue", kokusai: "blue",
   dozoku: "purple", tsusan: "purple", koeki: "purple", setsuritsu: "purple", haigyo: "purple",
 };
 
