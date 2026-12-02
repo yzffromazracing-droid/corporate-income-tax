@@ -29,6 +29,9 @@
       <div class="search-box" data-for="bk" hidden>
         <input id="bk-q" type="search" placeholder="例：債権放棄、組織再編成、東京国税局、令和7年" autocomplete="off" aria-label="文書回答事例を検索">
       </div>
+      <div class="search-box" data-for="fq" hidden>
+        <input id="fq-q" type="search" placeholder="例：接待飲食費、社内飲食費、２次会、書類の記載事項" autocomplete="off" aria-label="国税庁のQ&A・FAQを検索">
+      </div>
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab is-active" role="tab" data-tab="dict" aria-selected="true">辞書</button>
@@ -83,6 +86,7 @@
         <button class="subtab is-active" role="tab" data-sub="ta" aria-selected="true">タックスアンサー</button>
         <button class="subtab" role="tab" data-sub="qa" aria-selected="false">質疑応答事例</button>
         <button class="subtab" role="tab" data-sub="bk" aria-selected="false">文書回答事例</button>
+        <button class="subtab" role="tab" data-sub="fq" aria-selected="false">Q&amp;A・FAQ</button>
       </nav>
 
       <div id="sub-ta" class="subpanel" role="tabpanel">
@@ -110,6 +114,15 @@
         <p id="bk-count" class="count"></p>
         <ul id="bk-results" class="results"></ul>
         <p class="source">出典：<a href="https://www.nta.go.jp/law/bunshokaito/hojin/08_1.htm" target="_blank" rel="noopener">文書回答事例（法人税・項目別）</a>（国税庁ホームページ）　取得日：<span class="fetched"></span><br>事例を開くと全文（照会・回答の表と、同じ事例の別紙ページの照会の趣旨・事実関係・理由など）を表示します。文書回答は照会者が示した事実関係を前提としたものです。PDFの添付資料や図は掲載していないため、必ずリンク先の原文でご確認ください。</p>
+      </div>
+
+      <div id="sub-fq" class="subpanel" role="tabpanel" hidden>
+        <div class="filters">
+          <select id="fq-category-filter" class="select" aria-label="資料で絞り込み"></select>
+        </div>
+        <p id="fq-count" class="count"></p>
+        <ul id="fq-results" class="results"></ul>
+        <p class="source">出典：<a href="https://www.nta.go.jp/publication/pamph/hojin/settai_faq/01.htm" target="_blank" rel="noopener">接待飲食費に関するFAQ</a>（平成26年）・<a href="https://www.nta.go.jp/law/joho-zeikaishaku/hojin/5065.pdf" target="_blank" rel="noopener">交際費等（飲食費）に関するＱ＆Ａ</a>（平成18年5月、PDF）（国税庁ホームページ）　取得日：<span class="fetched-faq"></span><br>いずれも作成当時の法令に基づくものです。交際費等から除かれる飲食費の基準は、令和6年4月1日以後に支出するものは1人当たり10,000円以下（それ以前は5,000円以下）です（タックスアンサー No.5265）。実際の適用は必ずリンク先の原文と現行の法令でご確認ください。</p>
       </div>
     </section>
   </main>
