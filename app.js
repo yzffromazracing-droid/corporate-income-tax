@@ -9,11 +9,12 @@
     ta: { source: "taxanswer", label: "タックスアンサー", short: "タックスアンサー" },
     qa: { source: "shitsugi", label: "質疑応答事例", short: "質疑応答事例" },
     bk: { source: "bunsho", label: "文書回答事例", short: "文書回答事例" },
+    fq: { source: "faq", label: "国税庁のQ&A・FAQ", short: "Q&A・FAQ" },
   };
-  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk" };
+  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq" };
   var TABS = ["dict", "tsu", "nta"];
   // サブタブのあるタブ（先頭が既定）
-  var SUBS = { tsu: ["kihon", "so"], nta: ["ta", "qa", "bk"] };
+  var SUBS = { tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
   // 種別ごとの掲載先（タブ・サブタブ・一覧の要素ID接頭辞）
   var HOME = {
     tsu: { tab: "tsu", sub: "kihon" },
@@ -21,6 +22,7 @@
     ta: { tab: "nta", sub: "ta" },
     qa: { tab: "nta", sub: "qa" },
     bk: { tab: "nta", sub: "bk" },
+    fq: { tab: "nta", sub: "fq" },
   };
   var REF_PREVIEW = 8; // 益金・損金などのテーマで出典ごとに最初に表示する件数
   var INSTANCES = {};
@@ -1253,6 +1255,9 @@
     Array.prototype.forEach.call(document.querySelectorAll(".fetched"), function (n) {
       n.textContent = fetched;
     });
+    Array.prototype.forEach.call(document.querySelectorAll(".fetched-faq"), function (n) {
+      n.textContent = (data.faq_generated_at || "").slice(0, 10);
+    });
     $("item-total").textContent = "収録 " + ARTICLES.length.toLocaleString() + " 件（取得日：" + fetched + "）";
 
     setupDocTab("dict", { classes: ["ekin", "sonkin", "keisan", "zeiritsu", "zeigaku", "aoiro", "shinkoku", "dozoku", "tsusan", "koeki", "gaikoku", "kokusai", "setsuritsu", "haigyo", "shueki", "haito", "hyokaeki", "jyuzo", "shushi", "kurinobe", "hikiate", "kashidaore", "yakuin", "kosai", "kifu", "sozei", "hoken", "genka", "tokusho", "asshuku", "kesson", "saihen"],
@@ -1268,6 +1273,7 @@
     setupDocTab("so", { only: "so", allLabel: "すべての章" });
     setupDocTab("ta", { only: "ta" });
     setupDocTab("qa", { only: "qa" });
+    setupDocTab("fq", { only: "fq", allLabel: "すべての資料" });
     setupDocTab("bk", { only: "bk" });
     applyFocus();
   }
@@ -1292,8 +1298,16 @@
       console.warn("data/yomi.json を読み込めませんでした（読み仮名による検索は使えません）");
     });
 
-  Promise.all([getJSON("data/hojin.json"), yomiLoaded])
+  // 国税庁の Q&A・FAQ（data/faq.json、scripts/fetch_faq.py）。読み込めなくても辞書は使える
+  var faqLoaded = getJSON("data/faq.json").catch(function () {
+    console.warn("data/faq.json を読み込めませんでした（国税庁のQ&A・FAQは表示されません）");
+    return { records: [] };
+  });
+
+  Promise.all([getJSON("data/hojin.json"), yomiLoaded, faqLoaded])
     .then(function (res) {
+      res[0].records = res[0].records.concat(res[2].records || []);
+      res[0].faq_generated_at = res[2].generated_at || "";
       init(res[0]);
     })
     .catch(function () {

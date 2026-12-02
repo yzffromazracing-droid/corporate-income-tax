@@ -18,7 +18,10 @@ const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(root, "bunrui.js"), "utf8") + "\nthis.BUNRUI = BUNRUI;", ctx);
 const BUNRUI = ctx.BUNRUI;
 const data = JSON.parse(fs.readFileSync(path.join(root, "data", "hojin.json"), "utf8"));
-const TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk" };
+// 国税庁の Q&A・FAQ（data/faq.json）も app.js と同じく合わせて扱う
+const faqPath = path.join(root, "data", "faq.json");
+if (fs.existsSync(faqPath)) data.records = data.records.concat(JSON.parse(fs.readFileSync(faqPath, "utf8")).records);
+const TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq" };
 
 const rule = {};
 Object.keys(BUNRUI).forEach((cls) => {

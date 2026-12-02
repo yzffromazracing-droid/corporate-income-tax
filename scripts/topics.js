@@ -12,10 +12,10 @@ var path = require("path");
 var vm = require("vm");
 
 var ROOT = path.resolve(__dirname, "..");
-var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk" };
-var SOURCE_LABEL = { tsutatsu: "法人税基本通達", sochiho: "措置法通達", taxanswer: "タックスアンサー", shitsugi: "質疑応答事例", bunsho: "文書回答事例" };
+var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq" };
+var SOURCE_LABEL = { tsutatsu: "法人税基本通達", sochiho: "措置法通達", taxanswer: "タックスアンサー", shitsugi: "質疑応答事例", bunsho: "文書回答事例", faq: "国税庁Q&A" };
 // 投稿に載せる関連項目の出典の順（読みやすいタックスアンサー・基本通達を先に）
-var SOURCE_ORDER = ["taxanswer", "tsutatsu", "sochiho", "shitsugi", "bunsho"];
+var SOURCE_ORDER = ["taxanswer", "tsutatsu", "sochiho", "shitsugi", "faq", "bunsho"];
 // 欠番（題名か本文が「削除」だけのもの）
 function isDeleted(r) {
   if (r.title.trim() === "削除") return true;
@@ -38,7 +38,11 @@ function loadBunrui() {
 }
 
 function loadRecords() {
-  return JSON.parse(fs.readFileSync(path.join(ROOT, "data", "hojin.json"), "utf8")).records;
+  var records = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "hojin.json"), "utf8")).records;
+  // 国税庁の Q&A・FAQ（data/faq.json）も合わせる
+  var faq = path.join(ROOT, "data", "faq.json");
+  if (fs.existsSync(faq)) records = records.concat(JSON.parse(fs.readFileSync(faq, "utf8")).records);
+  return records;
 }
 
 // 各テーマに当たる項目を集める
@@ -107,10 +111,11 @@ var SOURCE_ABOUT = {
   taxanswer: "国税庁がよくある質問について税の仕組みを説明したもの",
   shitsugi: "国税庁に寄せられた照会とその回答の事例",
   bunsho: "事前照会に対して国税局などが文書で回答した事例",
+  faq: "国税庁が寄せられた質問への回答を問答形式でまとめたもの（作成当時の法令に基づくもの）",
 };
 
 // 本文の抜粋に使う出典（文書回答事例は表の形なので使わない）
-var EXCERPT_SOURCES = ["taxanswer", "tsutatsu", "sochiho", "shitsugi"];
+var EXCERPT_SOURCES = ["taxanswer", "tsutatsu", "sochiho", "shitsugi", "faq"];
 
 // 通達の末尾の改正経過「（平19年課法2－3「二十二」により追加、…により改正）」を除く。
 // 「昭45年直審（法）58」のように中に括弧を含む改正経過もあるので、末尾の括弧は対応する開き括弧まで数えて外す
@@ -172,10 +177,10 @@ function excerpt(r, max) {
   max = max || 260;
   var paras = paragraphs(r);
   if (r.source === "taxanswer") return clip(textAfter(paras, "概要", max * 2) || textAfter(paras, "", max * 2), max);
-  if (r.source === "shitsugi") {
-    var q = textAfter(paras, "照会要旨", max);
-    var a = textAfter(paras, "回答要旨", max);
-    return "【照会】" + clip(q, Math.floor(max * 0.45)) + "\n【回答】" + clip(a, Math.floor(max * 0.55));
+  if (r.source === "shitsugi" || r.source === "faq") {
+    var q = textAfter(paras, r.source === "faq" ? "質問" : "照会要旨", max);
+    var a = textAfter(paras, r.source === "faq" ? "回答" : "回答要旨", max);
+    return (r.source === "faq" ? "【質問】" : "【照会】") + clip(q, Math.floor(max * 0.45)) + "\n【回答】" + clip(a, Math.floor(max * 0.55));
   }
   return clip(textAfter(paras, "", max * 2), max);
 }
@@ -183,6 +188,7 @@ function excerpt(r, max) {
 // 「タックスアンサー No.5265 交際費等の範囲と損金不算入額の計算」のような表記
 function itemLabel(r) {
   var num = r.number ? (r.source === "taxanswer" ? "No." + r.number : r.number) + " " : "";
+  if (r.source === "faq") return SOURCE_LABEL.faq + "「" + r.category.replace(/（.*$/, "") + "」" + num + r.title;
   return SOURCE_LABEL[r.source] + " " + num + r.title;
 }
 
