@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>法人税区分辞書</title>
-  <meta name="description" content="法人税基本通達・措置法通達・タックスアンサー・質疑応答事例・文書回答事例（国税庁ホームページ）をキーワードで調べられる辞書">
+  <meta name="description" content="法人税法・施行令・施行規則（e-Gov法令検索）と法人税基本通達・措置法通達・タックスアンサー・質疑応答事例・文書回答事例（国税庁ホームページ）をキーワードで調べられる辞書">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,6 +13,15 @@
     <div class="search-slot">
       <div class="search-box" data-for="dict">
         <input id="dict-q" type="search" placeholder="例：交際費、こうさいひ、9-2-12、貸倒損失" autocomplete="off" autofocus aria-label="キーワードで検索">
+      </div>
+      <div class="search-box" data-for="hl" hidden>
+        <input id="hl-q" type="search" placeholder="例：22、22の2、益金の額、寄附金、第三十七条" autocomplete="off" aria-label="法人税法を検索">
+      </div>
+      <div class="search-box" data-for="hr" hidden>
+        <input id="hr-q" type="search" placeholder="例：72の3、使用人賞与、少額の減価償却資産、交際費" autocomplete="off" aria-label="法人税法施行令を検索">
+      </div>
+      <div class="search-box" data-for="hk" hidden>
+        <input id="hk-q" type="search" placeholder="例：53、帳簿書類、青色申告、明細書" autocomplete="off" aria-label="法人税法施行規則を検索">
       </div>
       <div class="search-box" data-for="kihon" hidden>
         <input id="kihon-q" type="search" placeholder="例：9-2-12、定期同額給与、少額の減価償却資産" autocomplete="off" aria-label="法人税基本通達を検索">
@@ -35,6 +44,7 @@
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab is-active" role="tab" data-tab="dict" aria-selected="true">辞書</button>
+      <button class="tab" role="tab" data-tab="horei" aria-selected="false">法令</button>
       <button class="tab" role="tab" data-tab="tsu" aria-selected="false">通達</button>
       <button class="tab" role="tab" data-tab="nta" aria-selected="false">国税庁の記事</button>
     </nav>
@@ -52,6 +62,42 @@
       <p id="dict-count" class="count"></p>
       <ul id="dict-results" class="results"></ul>
       <p class="source">出典：国税庁ホームページ（<a href="https://www.nta.go.jp/law/tsutatsu/kihon/hojin/01.htm" target="_blank" rel="noopener">法人税基本通達</a>・<a href="https://www.nta.go.jp/law/tsutatsu/kobetsu/hojin/sochiho/750214/01.htm" target="_blank" rel="noopener">租税特別措置法関係通達（法人税編）</a>・<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/code/index.htm#code07" target="_blank" rel="noopener">タックスアンサー（法人税）</a>・<a href="https://www.nta.go.jp/law/shitsugi/hojin/01.htm" target="_blank" rel="noopener">質疑応答事例（法人税）</a>・<a href="https://www.nta.go.jp/law/bunshokaito/hojin/08_1.htm" target="_blank" rel="noopener">文書回答事例（法人税）</a>）　取得日：<span class="fetched"></span><br>スペース区切りで複数語を指定でき（すべてを含むものを表示）、「-語」で除外できます。検索語は本文にも一致します。ひらがな・カタカナの読み（例：こうさいひ、かしだおれ）でも検索できます。</p>
+    </section>
+
+    <!-- 法令（e-Gov法令検索） -->
+    <section id="tab-horei" class="panel" role="tabpanel" hidden>
+      <nav class="subtabs" role="tablist" aria-label="法令の種類">
+        <button class="subtab is-active" role="tab" data-sub="hl" aria-selected="true">法人税法</button>
+        <button class="subtab" role="tab" data-sub="hr" aria-selected="false">法人税法施行令</button>
+        <button class="subtab" role="tab" data-sub="hk" aria-selected="false">法人税法施行規則</button>
+      </nav>
+
+      <div id="sub-hl" class="subpanel" role="tabpanel">
+        <div class="filters">
+          <select id="hl-category-filter" class="select" aria-label="編・章・節で絞り込み"></select>
+        </div>
+        <p id="hl-count" class="count">読み込み中…</p>
+        <ul id="hl-results" class="results"></ul>
+        <p class="source">出典：<a href="https://laws.e-gov.go.jp/law/340AC0000000034" target="_blank" rel="noopener">法人税法</a>（e-Gov法令検索）　<span id="law-meta-hl"></span>　取得日：<span class="fetched-horei"></span><br>選択欄は法令の目次（編・章・節・款・目）で、見出しを選ぶとその中の条だけを表示します。条番号（例：22、22の2）や語句で検索できます。附則は載せていないため、e-Gov法令検索の原文でご確認ください。</p>
+      </div>
+
+      <div id="sub-hr" class="subpanel" role="tabpanel" hidden>
+        <div class="filters">
+          <select id="hr-category-filter" class="select" aria-label="編・章・節で絞り込み"></select>
+        </div>
+        <p id="hr-count" class="count">読み込み中…</p>
+        <ul id="hr-results" class="results"></ul>
+        <p class="source">出典：<a href="https://laws.e-gov.go.jp/law/340CO0000000097" target="_blank" rel="noopener">法人税法施行令</a>（e-Gov法令検索）　<span id="law-meta-hr"></span>　取得日：<span class="fetched-horei"></span><br>選択欄は法令の目次（編・章・節・款・目）で、見出しを選ぶとその中の条だけを表示します。条番号（例：22、22の2）や語句で検索できます。附則は載せていないため、e-Gov法令検索の原文でご確認ください。</p>
+      </div>
+
+      <div id="sub-hk" class="subpanel" role="tabpanel" hidden>
+        <div class="filters">
+          <select id="hk-category-filter" class="select" aria-label="編・章・節で絞り込み"></select>
+        </div>
+        <p id="hk-count" class="count">読み込み中…</p>
+        <ul id="hk-results" class="results"></ul>
+        <p class="source">出典：<a href="https://laws.e-gov.go.jp/law/340M50000040012" target="_blank" rel="noopener">法人税法施行規則</a>（e-Gov法令検索）　<span id="law-meta-hk"></span>　取得日：<span class="fetched-horei"></span><br>選択欄は法令の目次（編・章・節・款・目）で、見出しを選ぶとその中の条だけを表示します。条番号（例：22、22の2）や語句で検索できます。附則と別表の様式（申告書・明細書の様式）は載せていないため、e-Gov法令検索の原文でご確認ください。</p>
+      </div>
     </section>
 
     <!-- 通達 -->
@@ -128,7 +174,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>本辞書は国税庁ホームページの公開情報を取得して整理したもので、国税庁の公式サービスではありません。実際の適用は必ず原文や税理士にご確認ください。<span id="item-total"></span></p>
+    <p>本辞書は国税庁ホームページと e-Gov法令検索の公開情報を取得して整理したもので、国税庁・デジタル庁の公式サービスではありません。実際の適用は必ず原文や税理士にご確認ください。<span id="item-total"></span></p>
   </footer>
 
   <script src="bunrui.js"></script>

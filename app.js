@@ -10,13 +10,19 @@
     qa: { source: "shitsugi", label: "質疑応答事例", short: "質疑応答事例" },
     bk: { source: "bunsho", label: "文書回答事例", short: "文書回答事例" },
     fq: { source: "faq", label: "国税庁のQ&A・FAQ", short: "Q&A・FAQ" },
+    hl: { source: "hojinzeiho", label: "法人税法", short: "法人税法", law: true },
+    hr: { source: "hojinzeirei", label: "法人税法施行令", short: "施行令", law: true },
+    hk: { source: "hojinzeikisoku", label: "法人税法施行規則", short: "施行規則", law: true },
   };
-  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq" };
-  var TABS = ["dict", "tsu", "nta"];
+  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq", hojinzeiho: "hl", hojinzeirei: "hr", hojinzeikisoku: "hk" };
+  var TABS = ["dict", "horei", "tsu", "nta"];
   // サブタブのあるタブ（先頭が既定）
-  var SUBS = { tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
+  var SUBS = { horei: ["hl", "hr", "hk"], tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
   // 種別ごとの掲載先（タブ・サブタブ・一覧の要素ID接頭辞）
   var HOME = {
+    hl: { tab: "horei", sub: "hl" },
+    hr: { tab: "horei", sub: "hr" },
+    hk: { tab: "horei", sub: "hk" },
     tsu: { tab: "tsu", sub: "kihon" },
     so: { tab: "tsu", sub: "so" },
     ta: { tab: "nta", sub: "ta" },
@@ -163,6 +169,7 @@
     list.forEach(function (a) {
       if (filter.type && a.type !== filter.type) return;
       if (filter.category && a.category !== filter.category) return;
+      if (filter.tree && a.treeKey.indexOf(filter.tree) !== 0) return;
       if (filter.cls && !a.tags[filter.cls]) return;
       if (filter.topic && a.tags[filter.cls].topic !== filter.topic) return;
       var score = 0;
@@ -173,8 +180,8 @@
         query.inc[j].forEach(function (t) {
           if (a.norm.indexOf(t) === -1) return;
           var sc = 0;
-          if (a.noNorm === t) sc += 1000;
-          else if (a.noNorm.indexOf(t) === 0) sc += 200;
+          if (a.noNorm === t || a.altNorm === t) sc += 1000;
+          else if (a.noNorm.indexOf(t) === 0 || (a.altNorm && a.altNorm.indexOf(t) === 0)) sc += 200;
           if (a.titleNorm.indexOf(t) !== -1) sc += 50;
           if (a.pathNorm.indexOf(t) !== -1) sc += 10;
           var p = -1;
@@ -258,6 +265,9 @@
         box.appendChild(el(b[1] <= 2 ? "h4" : "h5", { class: "article-h", html: highlight(b[2], terms) }));
       } else if (b[0] === "p") {
         box.appendChild(el("p", { class: "article-p", html: highlight(b[1], terms) }));
+      } else if (b[0] === "i") {
+        // 法令の号・イロハ（字下げの深さ）
+        box.appendChild(el("p", { class: "article-p article-i article-i" + Math.min(b[1], 6), html: highlight(b[2], terms) }));
       } else if (b[0] === "li") {
         if (!list) {
           list = el("ul", { class: "article-ul" });
@@ -298,7 +308,8 @@
     var titleParts = [];
     var no = noLabel(a);
     var isTsutatsu = a.type === "tsu" || a.type === "so";
-    var path = isTsutatsu ? a.path.slice(1).join(" › ") : opts.showType ? a.category : "";
+    // 法令は条の属する款・目など（下位の 2 階層）を出す
+    var path = isTsutatsu ? a.path.slice(1).join(" › ") : TYPES[a.type].law ? a.path.slice(1).slice(-2).join(" › ") : opts.showType ? a.category : "";
     if (no || path) {
       titleParts.push(
         el("span", { class: "article-no" }, [
@@ -325,7 +336,7 @@
       body.appendChild(renderArticleBlocks(a.blocks, terms));
       body.appendChild(
         el("p", {}, [
-          el("a", { class: "article-link", href: sourceUrl(a), target: "_blank", rel: "noopener", text: "国税庁の原文を開く ↗" }),
+          el("a", { class: "article-link", href: sourceUrl(a), target: "_blank", rel: "noopener", text: TYPES[a.type].law ? "e-Gov法令検索の原文を開く ↗" : "国税庁の原文を開く ↗" }),
         ])
       );
     });
@@ -343,6 +354,7 @@
    * opts.only     : この種別の記事だけを扱う
    * opts.showType : 各項目に種別バッジを出す
    * opts.allLabel : 分類の選択肢の「すべて」の表記
+   * opts.tree     : 分類の選択欄を編・章・節・款・目の目次（字下げ付き）にする（法令）
    */
   function setupDocTab(prefix, opts) {
     var st = { q: "", type: "", category: "", limit: PAGE_SIZE, focus: "" };
@@ -515,6 +527,21 @@
         return;
       }
       select.appendChild(el("option", { value: "", text: opts.allLabel || "すべての分類" }));
+      if (opts.tree) {
+        // 目次：見出しを出てきた順に、階層の深さだけ字下げして並べる
+        list.forEach(function (a) {
+          for (var d = 0; d < a.path.length; d++) {
+            var key = "tree|" + a.path.slice(0, d + 1).join("\u0001") + "\u0001";
+            if (seen[key]) continue;
+            seen[key] = true;
+            if (key === st.category) found = true;
+            select.appendChild(el("option", { value: key, text: new Array(d + 1).join("\u3000") + a.path[d] }));
+          }
+        });
+        if (!found) st.category = "";
+        select.value = st.category;
+        return;
+      }
       list.forEach(function (a) {
         if (st.type && a.type !== st.type) return;
         var key = a.type + "|" + a.category;
@@ -545,9 +572,11 @@
       }
       var sep = st.category.indexOf("|");
       var isTopic = st.category.indexOf("topic|") === 0;
+      var isTree = st.category.indexOf("tree|") === 0;
       var results = searchArticles(list, st.q, {
-        type: cls ? "" : sep >= 0 ? st.category.slice(0, sep) : st.type,
-        category: !isTopic && sep >= 0 ? st.category.slice(sep + 1) : "",
+        type: cls || isTree ? "" : sep >= 0 ? st.category.slice(0, sep) : st.type,
+        category: !isTopic && !isTree && sep >= 0 ? st.category.slice(sep + 1) : "",
+        tree: isTree ? st.category.slice(5) : "",
         cls: cls,
         topic: isTopic ? st.category.slice(6) : "",
       });
@@ -1083,7 +1112,7 @@
 
   /* ---------- タブ ---------- */
 
-  var view = { tab: "dict", sub: { tsu: "kihon", nta: "ta" }, id: "" };
+  var view = { tab: "dict", sub: { horei: "hl", tsu: "kihon", nta: "ta" }, id: "" };
 
   function showView() {
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) {
@@ -1192,31 +1221,37 @@
 
   /* ---------- 起動 ---------- */
 
+  function toArticle(r, i) {
+    var bodyText = blocksText(r.blocks);
+    var path = r.path || [];
+    return {
+      id: r.id,
+      type: TYPE_OF[r.source],
+      order: i,
+      number: r.number,
+      title: r.title,
+      category: r.category,
+      path: path,
+      blocks: r.blocks,
+      asof: r.asof || "",
+      date: r.date || "",
+      dept: r.dept || "",
+      url: r.url,
+      bodyText: bodyText,
+      noNorm: norm(r.number),
+      altNorm: r.kanji ? norm(r.number.replace(/^第|条/g, "")) : "", // 法令の条：「22の2」
+      titleNorm: norm(r.title),
+      pathNorm: norm(path.join(" ")),
+      bodyNorm: norm(bodyText),
+      // 法令の条は漢数字の条名（第二十二条の二）と「22の2」の形でも検索できるようにする
+      norm: norm([r.number, r.kanji, r.kanji ? r.number.replace(/^第|条/g, "") : "", r.date, r.dept, r.title, path.join(" ")].join(" ")) + "\n" + norm(bodyText),
+      treeKey: path.join("\u0001") + "\u0001",
+      tags: {},
+    };
+  }
+
   function init(data) {
-    ARTICLES = data.records.map(function (r, i) {
-      var bodyText = blocksText(r.blocks);
-      var path = r.path || [];
-      return {
-        id: r.id,
-        type: TYPE_OF[r.source],
-        order: i,
-        number: r.number,
-        title: r.title,
-        category: r.category,
-        path: path,
-        blocks: r.blocks,
-        asof: r.asof || "",
-        date: r.date || "",
-        dept: r.dept || "",
-        url: r.url,
-        bodyText: bodyText,
-        noNorm: norm(r.number),
-        titleNorm: norm(r.title),
-        pathNorm: norm(path.join(" ")),
-        bodyNorm: norm(bodyText),
-        norm: norm([r.number, r.date, r.dept, r.title, path.join(" ")].join(" ")) + "\n" + norm(bodyText),
-      };
-    });
+    ARTICLES = data.records.map(toArticle);
 
     // 整理表（bunrui.js）を各項目に当てはめる。項目は複数の区分（例：損金と資本的支出と修繕費）に属しうる
     var rule = {};
@@ -1298,6 +1333,33 @@
       console.warn("data/yomi.json を読み込めませんでした（読み仮名による検索は使えません）");
     });
 
+  // 法令（data/horei.json、scripts/fetch_horei.py）。辞書の表示を待たせないよう、あとから追加する
+  var lawsLoaded = getJSON("data/horei.json");
+
+  function addLaws(data) {
+    var base = ARTICLES.length;
+    data.records.forEach(function (r, i) {
+      var a = toArticle(r, base + i);
+      ARTICLES.push(a);
+      ARTICLES_BY_ID[a.id] = a;
+    });
+    Object.keys(data.sources).forEach(function (src) {
+      var m = data.sources[src];
+      var n = $("law-meta-" + TYPE_OF[src]);
+      if (!n) return;
+      var date = (m.amendment_enforcement_date || "").replace(/^(\d+)-0?(\d+)-0?(\d+)$/, "$1年$2月$3日");
+      n.textContent = m.law_num + "。" + m.amendment_law_num + "による改正（" + date + "施行）まで反映。";
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".fetched-horei"), function (n) {
+      n.textContent = (data.generated_at || "").slice(0, 10);
+    });
+    $("item-total").textContent += "・法令 " + data.records.length.toLocaleString() + " 条等";
+    setupDocTab("hl", { only: "hl", allLabel: "すべての編・章（目次）", tree: true });
+    setupDocTab("hr", { only: "hr", allLabel: "すべての編・章（目次）", tree: true });
+    setupDocTab("hk", { only: "hk", allLabel: "すべての編・章（目次）", tree: true });
+    applyFocus();
+  }
+
   // 国税庁の Q&A・FAQ（data/faq.json、scripts/fetch_faq.py）。読み込めなくても辞書は使える
   var faqLoaded = getJSON("data/faq.json").catch(function () {
     console.warn("data/faq.json を読み込めませんでした（国税庁のQ&A・FAQは表示されません）");
@@ -1309,6 +1371,11 @@
       res[0].records = res[0].records.concat(res[2].records || []);
       res[0].faq_generated_at = res[2].generated_at || "";
       init(res[0]);
+      lawsLoaded.then(addLaws, function () {
+        ["hl", "hr", "hk"].forEach(function (c) {
+          $(c + "-count").textContent = "data/horei.json を読み込めませんでした（scripts/fetch_horei.py で生成してください）。";
+        });
+      });
     })
     .catch(function () {
       $("dict-count").textContent =

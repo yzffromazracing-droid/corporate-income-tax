@@ -304,6 +304,22 @@ h5.article-h { font-size: 0.92rem; }
 .chip-so.is-active { background: var(--men); border-color: var(--men); }
 .chip-bk.is-active { background: var(--fu); border-color: var(--fu); }
 .chip-fq.is-active { background: var(--k10); border-color: var(--k10); }
+.badge-hl { color: var(--hi); background: var(--hi-bg); }
+.badge-hr { color: var(--k8); background: var(--k8-bg); }
+.badge-hk { color: var(--men); background: var(--men-bg); }
+.item-hl { border-left-color: var(--hi); }
+.item-hr { border-left-color: var(--k8); }
+.item-hk { border-left-color: var(--men); }
+
+/* 法令の項・号（項番号・号名のあとを字下げしてそろえる） */
+.item-hl .article-p, .item-hr .article-p, .item-hk .article-p { padding-left: 1em; text-indent: -1em; }
+.article-i { margin-bottom: 4px; }
+.article-i1 { margin-left: 1em; }
+.article-i2 { margin-left: 2em; }
+.article-i3 { margin-left: 3em; }
+.article-i4 { margin-left: 4em; }
+.article-i5 { margin-left: 5em; }
+.article-i6 { margin-left: 6em; }
 
 /* ボタン（消費税区分辞書と同じ） */
 .btn {
