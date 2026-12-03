@@ -254,32 +254,174 @@
     return (start > 0 ? "…" : "") + flat.slice(start, start + 120) + (start + 120 < flat.length ? "…" : "");
   }
 
+  /* ---------- 法令の条番号へのリンク ---------- */
+
+  var LAW_SRC = { hl: "hojinzeiho", hr: "hojinzeirei", hk: "hojinzeikisoku" };
+  // 条番号の前の法令名 → 法令。「法」「令」「規則」の略称は、通達（基本通達・措置法通達の凡例）と施行令・施行規則の本文で使われる
+  var LAW_PREFIX = { 法人税法: "hl", 法人税法施行令: "hr", 法人税法施行規則: "hk", 法: "hl", 令: "hr", 規則: "hk" };
+  var ABBR_DOCS = { tsu: true, so: true, hr: true, hk: true };
+  // 質疑応答事例・タックスアンサー等の根拠法令の略称（法法 22 の 2 ①、法令 13、法規 27 など）
+  var LAW_ABBR = { 法法: "hl", 法令: "hr", 法規: "hk" };
+  var KNUM = "0-9０-９〇一二三四五六七八九十百千";
+  var REF_RE = new RegExp("(法人税法施行規則|法人税法施行令|法人税法|規則|法|令)?第([" + KNUM + "]+)条((?:の[" + KNUM + "]+)*)", "g");
+  var ABBR_RE = /(法法|法令|法規)([0-9０-９]+(?:の[0-9０-９]+)*)/g;
+  // 同じ法令の条名を並べるときのつなぎ（項・号・見出しの括弧・「及び」など）。これだけを挟む条番号は前の条番号と同じ法令とみなす
+  var CHAIN_RE = new RegExp(
+    "^(?:第[" + KNUM + "]+(?:項|号)(?:の[" + KNUM + "]+)*|[イロハニホヘトチリヌルヲワカヨタレソツネナラムウ]|[(（][0-9０-９一二三四五六七八九十]+[)）]|《[^》]*》|（[^（）]*）|各号|、|，|及び|又は|並びに|若しくは|から|まで|\\s)*$"
+  );
+
+  function isKanji(ch) {
+    return !!ch && /[\u3400-\u9fff々〆ヶ]/.test(ch);
+  }
+
+  function toInt(s) {
+    s = s.normalize("NFKC");
+    if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+    var D = { "〇": 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+    var U = { 十: 10, 百: 100, 千: 1000 };
+    var total = 0;
+    var cur = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c in D) cur = cur * 10 + D[c];
+      else if (c in U) {
+        total += (cur || 1) * U[c];
+        cur = 0;
+      } else return NaN;
+    }
+    return total + cur;
+  }
+
+  function lawId(type, main, subs) {
+    var nums = [toInt(main)].concat(
+      (subs || "")
+        .split("の")
+        .filter(Boolean)
+        .map(toInt)
+    );
+    return LAW_SRC[type] + ":" + nums.join("_");
+  }
+
+  /* 本文中の法人税法・施行令・施行規則の条番号を探し、[{ s: 開始, e: 終了, id }] を返す（収録している条だけ）。
+   * docType は本文の種別。法令名のない「第○条」は、条文の中では同じ法令、前の条番号から「及び」などでつながるときは前と同じ法令とする。
+   * 前が漢字の「法」「令」（所得税法・措置法令・同法など）はほかの法令なので、つながる条番号ごとリンクしない */
+  function findLawRefs(text, docType) {
+    var out = [];
+    if (!/第|法法|法令|法規/.test(text)) return out;
+    var prevEnd = -1;
+    var prevLaw = null;
+    var m;
+    REF_RE.lastIndex = 0;
+    while ((m = REF_RE.exec(text))) {
+      var prefix = m[1] || "";
+      var before = text.charAt(m.index - 1);
+      var law = null; // null：リンクしない
+      var chained = prevEnd >= 0 && CHAIN_RE.test(text.slice(prevEnd, m.index));
+      if (prefix) {
+        var abbr = prefix.length <= 2;
+        if (isKanji(before)) law = null;
+        else if (abbr && !ABBR_DOCS[docType]) law = null;
+        else law = LAW_PREFIX[prefix];
+        if (prefix === "法" && docType === "hl") law = null;
+      } else if (chained) {
+        law = prevLaw;
+      } else if (LAW_SRC[docType] && !isKanji(before) && before !== "）" && before !== ")") {
+        law = docType;
+      }
+      prevEnd = m.index + m[0].length;
+      prevLaw = law;
+      if (!law) continue;
+      var id = lawId(law, m[2], m[3]);
+      if (ARTICLES_BY_ID[id]) out.push({ s: m.index, e: prevEnd, id: id });
+    }
+    ABBR_RE.lastIndex = 0;
+    while ((m = ABBR_RE.exec(text))) {
+      if (isKanji(text.charAt(m.index - 1))) continue;
+      var t = LAW_ABBR[m[1]];
+      var id2 = lawId(t, m[2].split("の")[0], m[2].split("の").slice(1).join("の"));
+      if (ARTICLES_BY_ID[id2]) out.push({ s: m.index, e: m.index + m[0].length, id: id2 });
+      // 「法法2、75の2、122」のように、読点で続く番号は同じ法令の条
+      var rest = /^(?:[①-⑳㉑-㉟]|[一二三四五六七八九十]+|[イロハニホヘト]|[(（][0-9０-９]+[)）])*/;
+      var pos = m.index + m[0].length;
+      for (;;) {
+        pos += rest.exec(text.slice(pos))[0].length;
+        var nx = /^、\s?([0-9０-９]+(?:の[0-9０-９]+)*)/.exec(text.slice(pos));
+        if (!nx) break;
+        var id3 = lawId(t, nx[1].split("の")[0], nx[1].split("の").slice(1).join("の"));
+        var st = pos + nx[0].length - nx[1].length;
+        if (ARTICLES_BY_ID[id3]) out.push({ s: st, e: pos + nx[0].length, id: id3 });
+        pos += nx[0].length;
+      }
+      ABBR_RE.lastIndex = Math.max(ABBR_RE.lastIndex, pos);
+    }
+    out.sort(function (x, y) {
+      return x.s - y.s;
+    });
+    return out.filter(function (r, i) {
+      return !i || r.s >= out[i - 1].e;
+    });
+  }
+
+  // 検索語の強調に加えて、条番号を法令タブの該当条へのリンクにした HTML
+  function richText(text, terms, docType, selfId) {
+    var refs = findLawRefs(text, docType).filter(function (r) {
+      return r.id !== selfId;
+    });
+    if (!refs.length) return highlight(text, terms);
+    var html = "";
+    var pos = 0;
+    refs.forEach(function (r) {
+      var a = ARTICLES_BY_ID[r.id];
+      var h = HOME[a.type];
+      html += highlight(text.slice(pos, r.s), terms);
+      html +=
+        '<a class="law-ref" href="#tab=' + h.tab + "&sub=" + h.sub + "&id=" + encodeURIComponent(r.id) + '" data-ref="' + esc(r.id) + '" title="' + esc(TYPES[a.type].label + " " + a.number + "（" + a.title + "）") + '">' +
+        highlight(text.slice(r.s, r.e), terms) +
+        "</a>";
+      pos = r.e;
+    });
+    return html + highlight(text.slice(pos), terms);
+  }
+
   /* ---------- 全文の表示 ---------- */
 
-  function renderArticleBlocks(blocks, terms) {
+  function renderArticleBlocks(blocks, terms, doc) {
     var box = el("div", { class: "article-body" });
+    var type = doc ? doc.type : "";
+    var self = doc ? doc.id : "";
+    function hl(t) {
+      return richText(t, terms, type, self);
+    }
+    box.addEventListener("click", function (e) {
+      var link = e.target.closest && e.target.closest("a.law-ref");
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      var a = ARTICLES_BY_ID[link.getAttribute("data-ref")];
+      if (!a) return;
+      e.preventDefault();
+      openArticle(a, true);
+    });
     var list = null;
     blocks.forEach(function (b) {
       if (b[0] !== "li") list = null;
       if (b[0] === "h") {
-        box.appendChild(el(b[1] <= 2 ? "h4" : "h5", { class: "article-h", html: highlight(b[2], terms) }));
+        box.appendChild(el(b[1] <= 2 ? "h4" : "h5", { class: "article-h", html: hl(b[2]) }));
       } else if (b[0] === "p") {
-        box.appendChild(el("p", { class: "article-p", html: highlight(b[1], terms) }));
+        box.appendChild(el("p", { class: "article-p", html: hl(b[1]) }));
       } else if (b[0] === "i") {
         // 法令の号・イロハ（字下げの深さ）
-        box.appendChild(el("p", { class: "article-p article-i article-i" + Math.min(b[1], 6), html: highlight(b[2], terms) }));
+        box.appendChild(el("p", { class: "article-p article-i article-i" + Math.min(b[1], 6), html: hl(b[2]) }));
       } else if (b[0] === "li") {
         if (!list) {
           list = el("ul", { class: "article-ul" });
           box.appendChild(list);
         }
-        list.appendChild(el("li", { class: "article-p", html: highlight(b[1], terms) }));
+        list.appendChild(el("li", { class: "article-p", html: hl(b[1]) }));
       } else if (b[0] === "t") {
         var table = el("table", { class: "article-table" });
         b[1].forEach(function (row) {
           var tr = el("tr");
           row.forEach(function (c) {
-            var attrs = { html: highlight(c.x, terms) };
+            var attrs = { html: hl(c.x) };
             if (c.r > 1) attrs.rowspan = String(c.r);
             if (c.c > 1) attrs.colspan = String(c.c);
             tr.appendChild(el(c.h ? "th" : "td", attrs));
@@ -333,7 +475,7 @@
     details.addEventListener("toggle", function () {
       if (!details.open || body.childNodes.length) return;
       if (a.asof) body.appendChild(el("p", { class: "article-asof", text: a.asof + "現在の法令・通達等に基づく内容" }));
-      body.appendChild(renderArticleBlocks(a.blocks, terms));
+      body.appendChild(renderArticleBlocks(a.blocks, terms, a));
       body.appendChild(
         el("p", {}, [
           el("a", { class: "article-link", href: sourceUrl(a), target: "_blank", rel: "noopener", text: TYPES[a.type].law ? "e-Gov法令検索の原文を開く ↗" : "国税庁の原文を開く ↗" }),
@@ -614,7 +756,8 @@
         return a.id === st.focus;
       });
       var fromDict = history.state && history.state.fromDict;
-      var back = el("button", { class: "btn btn-ghost", type: "button", text: fromDict ? "← 辞書の一覧に戻る" : "← 辞書へ" });
+      var fromRef = history.state && history.state.fromRef;
+      var back = el("button", { class: "btn btn-ghost", type: "button", text: fromRef ? "← 前の条文・記事に戻る" : fromDict ? "← 辞書の一覧に戻る" : "← 辞書へ" });
       back.addEventListener("click", function () {
         if (fromDict) history.back();
         else location.hash = "";
@@ -1162,7 +1305,8 @@
     });
   }
 
-  function openArticle(a) {
+  // fromRef：本文中の条番号のリンクから開いたとき（戻るボタンの表記を変える）
+  function openArticle(a, fromRef) {
     var h = HOME[a.type];
     view.tab = h.tab;
     view.sub[h.tab] = h.sub;
@@ -1171,7 +1315,7 @@
     p.set("tab", h.tab);
     if (h.sub !== SUBS[h.tab][0]) p.set("sub", h.sub);
     p.set("id", a.id);
-    history.pushState({ fromDict: true }, "", "#" + p.toString());
+    history.pushState({ fromDict: true, fromRef: !!fromRef }, "", "#" + p.toString());
     showView();
     applyFocus();
     window.scrollTo(0, 0);
