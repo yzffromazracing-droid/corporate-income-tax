@@ -113,7 +113,7 @@ function buildSvg(topic, featured) {
     out.push('<rect x="96" y="' + (dy - 34) + '" width="6" height="' + (exLines * 44 - 6) + '" rx="3" fill="' + c.soft + '"/>');
     // 段落（【照会】【回答】や小見出し）ごとに行を改める。入りきらない分は最後の行を「…」で切る
     var exText = [];
-    topics.excerpt(featured, 200).split("\n").forEach(function (para) {
+    (topics.summary(featured) || topics.excerpt(featured, 200)).split("\n").forEach(function (para) {
       var room = exLines - exText.length;
       if (room <= 0) {
         exText[exLines - 1] = exText[exLines - 1].replace(/…?$/, "…");

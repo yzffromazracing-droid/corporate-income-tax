@@ -11,8 +11,8 @@
  *
  * テーマは日付（日本時間）から決まるので、テーマの数（約185）の日数で全テーマを一巡する。
  * 毎回、テーマの関連項目から通達・記事を 1 件選んで「今日の通達・記事」として紹介する
- * （一巡するたびに次の項目に替わる）。本文はテーマの説明文（bunrui.js）と、
- * 国税庁の原文の抜粋・題名で、新しく文章を作ったり言い換えたりはしない。
+ * （一巡するたびに次の項目に替わる）。本文はテーマの説明文（bunrui.js）と、紹介する通達・記事の題名と
+ * 原文のまとめ（data/facebook-summaries.json。原文を読んで簡潔にまとめたもの）。まとめがない項目は原文の抜粋を載せる。
  * --image を指定し、そのファイルがあれば写真付きで投稿する（本文は写真の説明文になる）。
  * --dry-run またはトークン未設定のときは投稿せず本文を表示するだけ。
  * 二重投稿を防ぐため、投稿の前に次のどちらかに当たれば投稿しない（--force で無視できる）：
@@ -110,8 +110,9 @@ function buildMessage(topic, featured) {
     lines.push(topics.itemLabel(featured));
     lines.push("（" + topics.SOURCE_LABEL[featured.source] + "は、" + topics.SOURCE_ABOUT[featured.source] + "です）");
     lines.push("");
-    lines.push("〔原文の抜粋〕");
-    lines.push(topics.excerpt(featured, EXCERPT_CHARS));
+    var sum = topics.summary(featured);
+    lines.push(sum ? "〔原文のまとめ〕" : "〔原文の抜粋〕");
+    lines.push(sum || topics.excerpt(featured, EXCERPT_CHARS));
     lines.push("");
     lines.push("🔗 国税庁ホームページの原文はこちら");
     lines.push(featured.url);
@@ -127,7 +128,8 @@ function buildMessage(topic, featured) {
     });
   }
   lines.push("");
-  lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
+  if (featured && topics.summary(featured)) lines.push("※ テーマの説明と原文のまとめは辞書による概要です（国税庁ホームページの取得時点の原文による）。実際の適用は必ず原文でご確認ください。");
+  else lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
   lines.push("");
   var tags = ["#法人税"].concat(topic.label.split("／").map(hashtag), ["#経理", "#税務"]);
   lines.push(tags.filter(function (t, i) { return tags.indexOf(t) === i; }).join(" "));

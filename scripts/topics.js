@@ -185,6 +185,17 @@ function excerpt(r, max) {
   return clip(textAfter(paras, "", max * 2), max);
 }
 
+// 紹介する通達・記事の原文のまとめ（data/facebook-summaries.json、項目の id → 文章）。
+// 国税庁の原文を読んで簡潔にまとめたもの。まとめがない項目は原文の抜粋を使う
+var SUMMARIES = null;
+function summary(r) {
+  if (!SUMMARIES) {
+    var file = path.join(__dirname, "..", "data", "facebook-summaries.json");
+    SUMMARIES = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  }
+  return (r && SUMMARIES[r.id]) || "";
+}
+
 // 「タックスアンサー No.5265 交際費等の範囲と損金不算入額の計算」のような表記
 function itemLabel(r) {
   var num = r.number ? (r.source === "taxanswer" ? "No." + r.number : r.number) + " " : "";
@@ -192,4 +203,4 @@ function itemLabel(r) {
   return SOURCE_LABEL[r.source] + " " + num + r.title;
 }
 
-module.exports = { loadTopics: loadTopics, itemLabel: itemLabel, excerpt: excerpt, SOURCE_LABEL: SOURCE_LABEL, SOURCE_ABOUT: SOURCE_ABOUT, EXCERPT_SOURCES: EXCERPT_SOURCES };
+module.exports = { loadTopics: loadTopics, itemLabel: itemLabel, excerpt: excerpt, summary: summary, SOURCE_LABEL: SOURCE_LABEL, SOURCE_ABOUT: SOURCE_ABOUT, EXCERPT_SOURCES: EXCERPT_SOURCES };

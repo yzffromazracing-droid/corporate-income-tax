@@ -50,6 +50,9 @@ async function main() {
   await browser.close();
   fs.unlinkSync(svg);
   console.log(day + "：" + picked.topic.label + "／" + picked.topic.name + "（" + txt + "、" + png + "）");
+  if (picked.featured && !require("./topics.js").summary(picked.featured)) {
+    console.log("まとめなし：" + picked.featured.id + "（data/facebook-summaries.json に原文のまとめを追加すること。ないときは原文の抜粋を載せる）");
+  }
 }
 
 main().catch(function (e) {
