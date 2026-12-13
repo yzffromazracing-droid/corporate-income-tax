@@ -129,7 +129,8 @@ function buildMessage(topic, featured) {
   }
   lines.push("");
   if (featured && topics.summary(featured)) lines.push("※ テーマの説明と原文のまとめは辞書による概要です（国税庁ホームページの取得時点の原文による）。実際の適用は必ず原文でご確認ください。");
-  else lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
+  else if (featured) lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
+  else lines.push("※ テーマの説明は辞書による概要です。実際の適用は必ず国税庁ホームページの原文でご確認ください。");
   lines.push("");
   var tags = ["#法人税"].concat(topic.label.split("／").map(hashtag), ["#経理", "#税務"]);
   lines.push(tags.filter(function (t, i) { return tags.indexOf(t) === i; }).join(" "));
