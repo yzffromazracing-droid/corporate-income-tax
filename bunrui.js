@@ -1494,7 +1494,6 @@ var BUNRUI = {
           ["id", "shitsugi:27/06"],
           ["id", "shitsugi:27/07"],
           ["id", "shitsugi:27/12"],
-          ["id", "shitsugi:27/09"],
           ["id", "shitsugi:27/19"],
           ["id", "shitsugi:04/16"],
           ["id", "bunsho:tokyo/bunshokaito/hojin/36/01"],
@@ -2594,7 +2593,6 @@ var BUNRUI = {
           ["id", "sochiho:45-13"],
           ["id", "taxanswer:5436"],
           ["id", "shitsugi:27/12"],
-          ["id", "shitsugi:27/09"],
         ],
       },
       {
