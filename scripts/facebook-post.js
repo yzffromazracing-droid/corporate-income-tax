@@ -34,6 +34,8 @@ var DAY_MS = 24 * 60 * 60 * 1000;
 var JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 var OTHER_ITEMS = 3; // 「ほかの関連する通達・記事」に載せる数
 var EXCERPT_CHARS = 300; // 原文の抜粋の長さ（文字数の目安）
+// 投稿の末尾に載せる、ページ運営者のホームページ（辞書の公開ページのアドレスは載せない）
+var HOMEPAGE_URL = "https://yzffromazracing-droid.github.io/azuma-tax-account-cyberoffice/";
 
 // 日本時間の日付を 1970-01-01 からの日数にする
 function dayIndex(date) {
@@ -96,7 +98,7 @@ function hashtag(s) {
   return "#" + s.replace(/[\s・（）()／/、%％「」]/g, "");
 }
 
-// 公開ページ（辞書のサイト）のアドレスは載せない
+// 公開ページ（辞書のサイト）のアドレスは載せない。末尾にページ運営者のホームページのアドレスを載せる
 function buildMessage(topic, featured) {
   var lines = [];
   lines.push("【今日の法人税】" + topic.name);
@@ -131,6 +133,9 @@ function buildMessage(topic, featured) {
   if (featured && topics.summary(featured)) lines.push("※ テーマの説明と原文のまとめは辞書による概要です（国税庁ホームページの取得時点の原文による）。実際の適用は必ず原文でご確認ください。");
   else if (featured) lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
   else lines.push("※ テーマの説明は辞書による概要です。実際の適用は必ず国税庁ホームページの原文でご確認ください。");
+  lines.push("");
+  lines.push("🏠 ホームページ");
+  lines.push(HOMEPAGE_URL);
   lines.push("");
   var tags = ["#法人税"].concat(topic.label.split("／").map(hashtag), ["#経理", "#税務"]);
   lines.push(tags.filter(function (t, i) { return tags.indexOf(t) === i; }).join(" "));
