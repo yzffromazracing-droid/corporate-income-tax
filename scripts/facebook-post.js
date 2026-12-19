@@ -134,7 +134,7 @@ function buildMessage(topic, featured) {
   else if (featured) lines.push("※ テーマの説明は辞書による概要、抜粋は国税庁ホームページの原文です（取得時点のもの）。実際の適用は必ず原文でご確認ください。");
   else lines.push("※ テーマの説明は辞書による概要です。実際の適用は必ず国税庁ホームページの原文でご確認ください。");
   lines.push("");
-  lines.push("🏠 ホームページ");
+  lines.push("🏠 HPアドレス");
   lines.push(HOMEPAGE_URL);
   lines.push("");
   var tags = ["#法人税"].concat(topic.label.split("／").map(hashtag), ["#経理", "#税務"]);
