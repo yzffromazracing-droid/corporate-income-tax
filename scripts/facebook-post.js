@@ -8,6 +8,8 @@
  *   FB_PAGE_ID           : 投稿先のFacebookページID
  *   FB_PAGE_ACCESS_TOKEN : ページアクセストークン（pages_manage_posts 権限）
  *   FB_GRAPH_VERSION     : Graph APIのバージョン（任意。既定 v23.0）
+ *   POST_RECORD          : 投稿できたときに、日付・見出し・本文・投稿IDを書き出す JSON ファイル（任意。
+ *                          ホームページの「税の豆知識」欄に載せるため。試しや投稿済みで飛ばした日は書き出さない）
  *
  * テーマは日付（日本時間）から決まるので、テーマの数（約185）の日数で全テーマを一巡する。
  * 毎回、テーマの関連項目から通達・記事を 1 件選んで「今日の通達・記事」として紹介する
@@ -302,6 +304,25 @@ async function main() {
   }
   var result = await post(pageId, token, message, process.env.FB_GRAPH_VERSION, imageFile);
   console.log("posted: " + (result.post_id || result.id) + " (" + topic.label + "／" + topic.name + (imageFile ? "・写真付き" : "") + ")");
+  writeRecord(process.env.POST_RECORD, {
+    date: jstDate(date),
+    tax: "corporate",
+    title: topic.name,
+    message: message,
+    post_id: result.post_id || result.id || "",
+    posted_at: new Date().toISOString()
+  });
+}
+
+// 投稿した内容を POST_RECORD のファイルに書き出す（ホームページの「税の豆知識」欄用。
+// 試しや投稿済みで飛ばした日は書き出さない）。失敗しても投稿は済んでいるので止めない
+function writeRecord(file, record) {
+  if (!file) return;
+  try {
+    fs.writeFileSync(file, JSON.stringify(record, null, 2) + "\n");
+  } catch (e) {
+    console.error("投稿の記録を書き出せませんでした：" + e.message);
+  }
 }
 
 if (require.main === module) {
