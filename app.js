@@ -10,16 +10,18 @@
     qa: { source: "shitsugi", label: "質疑応答事例", short: "質疑応答事例" },
     bk: { source: "bunsho", label: "文書回答事例", short: "文書回答事例" },
     fq: { source: "faq", label: "国税庁のQ&A・FAQ", short: "Q&A・FAQ" },
+    tk: { source: "taisei", label: "令和9年度税制改正大綱", short: "税制改正大綱" },
     hl: { source: "hojinzeiho", label: "法人税法", short: "法人税法", law: true },
     hr: { source: "hojinzeirei", label: "法人税法施行令", short: "施行令", law: true },
     hk: { source: "hojinzeikisoku", label: "法人税法施行規則", short: "施行規則", law: true },
   };
-  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq", hojinzeiho: "hl", hojinzeirei: "hr", hojinzeikisoku: "hk" };
-  var TABS = ["dict", "horei", "tsu", "nta"];
+  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq", taisei: "tk", hojinzeiho: "hl", hojinzeirei: "hr", hojinzeikisoku: "hk" };
+  var TABS = ["dict", "taisei", "horei", "tsu", "nta"];
   // サブタブのあるタブ（先頭が既定）
   var SUBS = { horei: ["hl", "hr", "hk"], tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
   // 種別ごとの掲載先（タブ・サブタブ・一覧の要素ID接頭辞）
   var HOME = {
+    tk: { tab: "taisei", sub: "taisei" },
     hl: { tab: "horei", sub: "hl" },
     hr: { tab: "horei", sub: "hr" },
     hk: { tab: "horei", sub: "hk" },
@@ -451,7 +453,7 @@
     var no = noLabel(a);
     var isTsutatsu = a.type === "tsu" || a.type === "so";
     // 法令は条の属する款・目など（下位の 2 階層）を出す
-    var path = isTsutatsu ? a.path.slice(1).join(" › ") : TYPES[a.type].law ? a.path.slice(1).slice(-2).join(" › ") : opts.showType ? a.category : "";
+    var path = isTsutatsu ? a.path.slice(1).join(" › ") : a.type === "tk" ? a.path.join(" › ") : TYPES[a.type].law ? a.path.slice(1).slice(-2).join(" › ") : opts.showType ? a.category : "";
     if (no || path) {
       titleParts.push(
         el("span", { class: "article-no" }, [
@@ -478,7 +480,7 @@
       body.appendChild(renderArticleBlocks(a.blocks, terms, a));
       body.appendChild(
         el("p", {}, [
-          el("a", { class: "article-link", href: sourceUrl(a), target: "_blank", rel: "noopener", text: TYPES[a.type].law ? "e-Gov法令検索の原文を開く ↗" : "国税庁の原文を開く ↗" }),
+          el("a", { class: "article-link", href: sourceUrl(a), target: "_blank", rel: "noopener", text: TYPES[a.type].law ? "e-Gov法令検索の原文を開く ↗" : a.type === "tk" ? "税制改正大綱の原文（PDF）を開く ↗" : "国税庁の原文を開く ↗" }),
         ])
       );
     });
@@ -1276,7 +1278,7 @@
       });
     });
     // 検索欄はタイトルの下に並べてあり、開いているタブ（下位タブ）のものだけを表示する
-    var current = view.tab === "dict" ? "dict" : view.sub[view.tab];
+    var current = SUBS[view.tab] ? view.sub[view.tab] : view.tab;
     Array.prototype.forEach.call(document.querySelectorAll(".search-slot .search-box"), function (box) {
       box.hidden = box.getAttribute("data-for") !== current;
     });
@@ -1300,7 +1302,7 @@
       var h = HOME[code];
       var inst = INSTANCES[h.sub];
       if (!inst) return;
-      var on = target && target.sub === h.sub && view.tab === h.tab && view.sub[h.tab] === h.sub;
+      var on = target && target.sub === h.sub && view.tab === h.tab && (!SUBS[h.tab] || view.sub[h.tab] === h.sub);
       inst.focus(on ? view.id : "");
     });
   }
@@ -1313,7 +1315,7 @@
     view.id = a.id;
     var p = new URLSearchParams();
     p.set("tab", h.tab);
-    if (h.sub !== SUBS[h.tab][0]) p.set("sub", h.sub);
+    if (SUBS[h.tab] && h.sub !== SUBS[h.tab][0]) p.set("sub", h.sub);
     p.set("id", a.id);
     history.pushState({ fromDict: true, fromRef: !!fromRef }, "", "#" + p.toString());
     showView();
@@ -1504,6 +1506,25 @@
     applyFocus();
   }
 
+  // 税制改正大綱の法人課税（data/taisei.json、scripts/fetch_taisei.py）。辞書の表示のあとに追加する
+  var taiseiLoaded = getJSON("data/taisei.json");
+
+  function addTaisei(data) {
+    var base = ARTICLES.length;
+    data.records.forEach(function (r, i) {
+      var a = toArticle(r, base + i);
+      ARTICLES.push(a);
+      ARTICLES_BY_ID[a.id] = a;
+    });
+    var meta = $("taisei-meta");
+    if (meta) meta.textContent = data.publisher + "「" + data.title.replace(/（.*$/, "") + "」（" + data.decided + "）";
+    Array.prototype.forEach.call(document.querySelectorAll(".fetched-taisei"), function (n) {
+      n.textContent = (data.generated_at || "").slice(0, 10);
+    });
+    setupDocTab("taisei", { only: "tk", allLabel: "すべての項目" });
+    applyFocus();
+  }
+
   // 国税庁の Q&A・FAQ（data/faq.json、scripts/fetch_faq.py）。読み込めなくても辞書は使える
   var faqLoaded = getJSON("data/faq.json").catch(function () {
     console.warn("data/faq.json を読み込めませんでした（国税庁のQ&A・FAQは表示されません）");
@@ -1515,6 +1536,9 @@
       res[0].records = res[0].records.concat(res[2].records || []);
       res[0].faq_generated_at = res[2].generated_at || "";
       init(res[0]);
+      taiseiLoaded.then(addTaisei, function () {
+        $("taisei-count").textContent = "data/taisei.json を読み込めませんでした（scripts/fetch_taisei.py で生成してください）。";
+      });
       lawsLoaded.then(addLaws, function () {
         ["hl", "hr", "hk"].forEach(function (c) {
           $(c + "-count").textContent = "data/horei.json を読み込めませんでした（scripts/fetch_horei.py で生成してください）。";

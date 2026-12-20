@@ -14,6 +14,9 @@
       <div class="search-box" data-for="dict">
         <input id="dict-q" type="search" placeholder="例：交際費、こうさいひ、9-2-12、貸倒損失" autocomplete="off" autofocus aria-label="キーワードで検索">
       </div>
+      <div class="search-box" data-for="taisei" hidden>
+        <input id="taisei-q" type="search" placeholder="例：交際費、少額、賃上げ、新築マンション" autocomplete="off" aria-label="税制改正大綱を検索">
+      </div>
       <div class="search-box" data-for="hl" hidden>
         <input id="hl-q" type="search" placeholder="例：22、22の2、益金の額、寄附金、第三十七条" autocomplete="off" aria-label="法人税法を検索">
       </div>
@@ -44,6 +47,7 @@
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab is-active" role="tab" data-tab="dict" aria-selected="true">辞書</button>
+      <button class="tab" role="tab" data-tab="taisei" aria-selected="false">税制改正</button>
       <button class="tab" role="tab" data-tab="horei" aria-selected="false">法令</button>
       <button class="tab" role="tab" data-tab="tsu" aria-selected="false">通達</button>
       <button class="tab" role="tab" data-tab="nta" aria-selected="false">国税庁の記事</button>
@@ -62,6 +66,17 @@
       <p id="dict-count" class="count"></p>
       <ul id="dict-results" class="results"></ul>
       <p class="source">出典：国税庁ホームページ（<a href="https://www.nta.go.jp/law/tsutatsu/kihon/hojin/01.htm" target="_blank" rel="noopener">法人税基本通達</a>・<a href="https://www.nta.go.jp/law/tsutatsu/kobetsu/hojin/sochiho/750214/01.htm" target="_blank" rel="noopener">租税特別措置法関係通達（法人税編）</a>・<a href="https://www.nta.go.jp/taxes/shiraberu/taxanswer/code/index.htm#code07" target="_blank" rel="noopener">タックスアンサー（法人税）</a>・<a href="https://www.nta.go.jp/law/shitsugi/hojin/01.htm" target="_blank" rel="noopener">質疑応答事例（法人税）</a>・<a href="https://www.nta.go.jp/law/bunshokaito/hojin/08_1.htm" target="_blank" rel="noopener">文書回答事例（法人税）</a>）　取得日：<span class="fetched"></span><br>スペース区切りで複数語を指定でき（すべてを含むものを表示）、「-語」で除外できます。検索語は本文にも一致します。ひらがな・カタカナの読み（例：こうさいひ、かしだおれ）でも検索できます。</p>
+    </section>
+
+    <!-- 税制改正（令和9年度税制改正大綱の法人課税） -->
+    <section id="tab-taisei" class="panel" role="tabpanel" hidden>
+      <div class="filters">
+        <select id="taisei-category-filter" class="select" aria-label="大綱の見出しで絞り込み"></select>
+      </div>
+      <p class="lead">令和9年度税制改正大綱のうち「法人課税」の項目を、大綱の見出し（１「強い経済」の実現 など）・国税／地方税ごとに並べています。主な国税の項目には「本辞書のまとめ」を付けています。項目は大綱の段階の案で、法令の改正はこれからです。</p>
+      <p id="taisei-count" class="count">読み込み中…</p>
+      <ul id="taisei-results" class="results"></ul>
+      <p class="source">出典（速報）：<span id="taisei-meta">自由民主党・日本維新の会「令和9年度税制改正大綱」</span>（<a href="https://www.jimin.jp/news/policy/214884.html" target="_blank" rel="noopener">自由民主党のホームページ</a>・<a href="https://storage.jimin.jp/pdf/news/policy/214884_1.pdf" target="_blank" rel="noopener">PDF</a>）　取得日：<span class="fetched-taisei"></span><br>「大綱の原文」は PDF の文字をそのまま写したもので、表は配置が崩れて読みにくいところがあります。「本辞書のまとめ」は原文を簡潔にまとめたものです。財務省のホームページに閣議決定の「令和９年度税制改正の大綱」が載ったら、そちらに差し替えます。実際の内容は必ず原文でご確認ください。</p>
     </section>
 
     <!-- 法令（e-Gov法令検索） -->
@@ -174,7 +189,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>本辞書は国税庁ホームページと e-Gov法令検索の公開情報を取得して整理したもので、国税庁・デジタル庁の公式サービスではありません。実際の適用は必ず原文や税理士にご確認ください。<span id="item-total"></span></p>
+    <p>本辞書は国税庁ホームページ・e-Gov法令検索などの公開情報を取得して整理したもので、国税庁・デジタル庁の公式サービスではありません。実際の適用は必ず原文や税理士にご確認ください。<span id="item-total"></span></p>
   </footer>
 
   <script src="bunrui.js"></script>
