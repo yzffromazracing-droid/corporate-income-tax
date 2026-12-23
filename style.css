@@ -443,3 +443,11 @@ mark { background: #fff3a3; color: inherit; border-radius: 2px; padding: 0 1px; 
 .bp-rates td { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bp-rates td:first-child { font-weight: 700; color: var(--accent); }
 .bp-rates thead th { text-align: right; white-space: normal; }
+
+/* 税制改正大綱の税率の表：税率の列は折り返さない（収まらないときは横にスクロール） */
+.item-tk .article-table { font-size: 0.74rem; }
+.item-tk .article-table th, .item-tk .article-table td { padding: 4px 6px; }
+.item-tk .article-table td:not(:first-child), .item-tk .article-table th:not(:first-child) { white-space: pre; }
+.item-tk .article-table td:first-child { min-width: 6em; }
+/* 一覧（grid）の項目が中の表の幅で広がらないようにする */
+.results > li { min-width: 0; }
