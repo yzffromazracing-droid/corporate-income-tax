@@ -15,7 +15,9 @@
 PDF の文字は pdftotext -layout（poppler-utils）で読み取る。本文はそのまま写し、要約・補完はしない。
 変えるのは次の点だけ。
   - 「第二 令和９年度税制改正の具体的内容」の「三 法人課税」（「四 消費課税」の前まで）だけを取り出す
-  - 行の中の大きな空き（表の列の区切り）は全角空白 1 つにする
+  - 法人事業税の税率の改正の「現 行｜改 正 案」の表は、PDF の列の位置で読んで表（区分｜現行｜改正案）にする。
+    標準税率の下の行の制限税率（「（標準税率の1.2倍）」「（同左）」）は同じセルの 2 行目にする
+  - それ以外の行の中の大きな空き（表の列の区切り）は全角空白 1 つにする
   - ページ番号の行を除き、PDF の折り返しの改行をつないで段落にする（①・イ・（注）などで始まる行は段落を分ける）
   - 項目（（1）（2）…）ごとに 1 件とし、大見出し（１ 「強い経済」の実現 など）・国税／地方税・〔新設〕などの区分を path に持つ
   - 項目の題名は、項目の 1 行目が見出し（「（1）事業ポートフォリオ転換・強化促進税制の創設」など）ならそれを、
@@ -89,7 +91,7 @@ def lines_of(text):
             pending = []
             continue
         if s:
-            pending.append(s)
+            pending.append((s, line.rstrip()))
     out += [(l, (page or 0) + 1) for l in pending]
     return out
 
@@ -107,7 +109,36 @@ def parse(lines):
         if first:
             cur["paras"].append(first)
 
-    for line, page in lines:
+    table = None  # 税率の表（「現 行｜改 正 案」の見出しから）を読んでいる途中のとき、その行の一覧
+
+    for (line, raw), page in lines:
+        # 税率の表：見出しの行で始め、段落の行頭の記号で終える。行は raw（列の空きを残したもの）で読む
+        if re.sub(r"\s", "", line) == "現行改正案" and cur is not None:
+            table = [[{"x": "区分", "h": 1}, {"x": "現行", "h": 1}, {"x": "改正案", "h": 1}]]
+            cur["paras"].append(table)
+            group = ""
+            continue
+        if table is not None:
+            if PARA_RE.match(line) or ITEM_RE.match(line) or SEC_RE.match(line) or re.match(r"^[イロハニホヘト]\s", line):
+                table = None
+            else:
+                toks = [tidy(t) for t in re.split(r"\s{2,}", raw.strip()) if t.strip()]
+                vals = [t for t in toks if re.search(r"％$", t) or re.match(r"^（(標準税率|同左)", t)]
+                labels = [t for t in toks if t not in vals]
+                rates = [t for t in vals if t.endswith("％")]
+                if len(rates) == 2:
+                    table.append([{"x": (group + "　" if group else "") + "".join(labels)}, {"x": rates[0]}, {"x": rates[1]}])
+                elif len(vals) == 2 and len(table) > 1:
+                    row = table[-1]
+                    if labels:
+                        row[0]["x"] += "".join(labels)
+                    row[1]["x"] += "\n" + vals[0]
+                    row[2]["x"] += "\n" + vals[1]
+                elif not vals and len(labels) == 1 and re.fullmatch(r"（.+）", labels[0]):
+                    group = labels[0]
+                else:
+                    raise SystemExit("税率の表の行を読み取れません: %r" % raw)
+                continue
         if line == "三 法人課税":
             continue
         m = SEC_RE.match(line)
@@ -194,7 +225,7 @@ def main():
         blocks = []
         if summaries.get(rid):
             blocks += [["h", 2, "本辞書のまとめ"], ["p", summaries[rid]], ["h", 2, "大綱の原文"]]
-        blocks += [["p", p] for p in r["paras"]]
+        blocks += [["t", p] if isinstance(p, list) else ["p", p] for p in r["paras"]]
         records.append({
             "id": rid,
             "source": "taisei",
