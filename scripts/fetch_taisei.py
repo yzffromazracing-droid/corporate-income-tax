@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """令和9年度税制改正大綱の「法人課税」の部分を取得し、data/taisei.json を生成する。
 
-出典（速報）:
-  自由民主党「「強い経済」の実現と社会課題に対応 令和9年度税制改正大綱が決定」（2026年12月18日）
-    https://www.jimin.jp/news/policy/214884.html
-  令和9年度税制改正大綱（自由民主党・日本維新の会、令和8年12月18日、PDF）
-    https://storage.jimin.jp/pdf/news/policy/214884_1.pdf
-財務省のホームページに閣議決定の「令和９年度税制改正の大綱」が載ったら、そちらに差し替える。
+出典:
+  財務省「税制改正の概要 令和９年度」
+    https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2027/index.html
+  令和９年度税制改正の大綱（令和８年12月25日閣議決定、PDF）
+    https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2027/20261225taikou.pdf
+（12/20～12/25 は自由民主党のホームページの与党大綱（令和8年12月18日）を速報として使っていた。
+ 法人課税の部分の文言は閣議決定の大綱と同じ）
 
 使い方:
   python3 scripts/fetch_taisei.py             # 取得して data/taisei.json を出力
@@ -14,7 +15,7 @@
 
 PDF の文字は pdftotext -layout（poppler-utils）で読み取る。本文はそのまま写し、要約・補完はしない。
 変えるのは次の点だけ。
-  - 「第二 令和９年度税制改正の具体的内容」の「三 法人課税」（「四 消費課税」の前まで）だけを取り出す
+  - 「Ⅰ 令和９年度税制改正」の「三 法人課税」（「四 消費課税」の前まで）だけを取り出す
   - 法人事業税の税率の改正の「現 行｜改 正 案」の表は、PDF の列の位置で読んで表（区分｜現行｜改正案）にする。
     標準税率の下の行の制限税率（「（標準税率の1.2倍）」「（同左）」）は同じセルの 2 行目にする
   - それ以外の行の中の大きな空き（表の列の区切り）は全角空白 1 つにする
@@ -36,14 +37,14 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-PAGE_URL = "https://www.jimin.jp/news/policy/214884.html"
-PDF_URL = "https://storage.jimin.jp/pdf/news/policy/214884_1.pdf"
+PAGE_URL = "https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2027/index.html"
+PDF_URL = "https://www.mof.go.jp/tax_policy/tax_reform/outline/fy2027/20261225taikou.pdf"
 USER_AGENT = "hojin-jiten-fetcher/1.0 (+https://github.com/yzffromazracing-droid/corporate-income-tax)"
 ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "data" / "taisei.json"
 SUMMARY_PATH = ROOT / "data" / "taisei-summaries.json"
-# PDF のページ番号 = 大綱のページ番号（－75－ など）＋ 4（表紙・目次の分）
-PAGE_OFFSET = 4
+# PDF のページ番号 = 大綱のページ番号（－50－ など）＋ PAGE_OFFSET（財務省版は同じ）
+PAGE_OFFSET = 0
 # 項目の 1 行目がこの字数より短ければ見出し（「事業ポートフォリオ転換・強化促進税制の創設」など）とみなす
 HEAD_MAX = 30
 
@@ -158,7 +159,8 @@ def parse(lines):
             bracket = "〔" + m.group(1) + "〕"
             cur = None
             continue
-        m = ITEM_RE.match(line)
+        # 項目（（1）（2）…）は行頭（字下げなし）から始まる。字下げした「（1）の延長に伴い」などは前の行の続き
+        m = ITEM_RE.match(line) if raw[:1] not in (" ", "\u3000") else None
         if m:
             first = tidy(m.group(2))
             # 〔新設〕などで番号のない項目に続く（1）（2）は、その項目の中の要件として段落に加える
@@ -166,7 +168,7 @@ def parse(lines):
                 cur["paras"].append("（" + m.group(1) + "）" + first)
                 continue
             new("(" + m.group(1) + ")", "", page)
-            if len(first) < HEAD_MAX and not first.endswith(("。", "、")):
+            if len(first) < HEAD_MAX and not first.endswith(("。", "、", "〕")):
                 cur["head"] = first
             else:
                 cur["paras"].append(first)
@@ -177,7 +179,8 @@ def parse(lines):
         m2 = re.match(r"^([イロハニホヘトチリヌルヲ①-⑳])\s+(.*)$", line)
         if m2:
             t = m2.group(1) + "　" + tidy(m2.group(2))
-        if not cur["paras"] or PARA_RE.match(line) or PARA_RE.match(t):
+        # 〔新設〕などで番号のない項目の中の（1）（2）（要件）は、字下げされていても段落を分ける
+        if not cur["paras"] or PARA_RE.match(line) or PARA_RE.match(t) or (cur["number"] == "" and re.match(r"^（\d+）", line)):
             cur["paras"].append(t)
         else:
             cur["paras"][-1] += t
@@ -240,9 +243,9 @@ def main():
         })
     out = {
         "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-        "title": "令和9年度税制改正大綱（法人課税）",
-        "publisher": "自由民主党・日本維新の会",
-        "decided": "令和8年12月18日",
+        "title": "令和９年度税制改正の大綱（法人課税）",
+        "publisher": "財務省",
+        "decided": "令和8年12月25日閣議決定",
         "page_url": PAGE_URL,
         "pdf_url": PDF_URL,
         "records": records,
