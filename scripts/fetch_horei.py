@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""e-Gov 法令 API から法人税法・法人税法施行令・法人税法施行規則の本則を取得し、
-data/horei.json を生成する。
+"""e-Gov 法令 API から法人税法・法人税法施行令・法人税法施行規則の本則と、租税特別措置法・同施行令・
+同施行規則の「第三章　法人税法の特例」を取得し、data/horei.json を生成する。
 
 出典（e-Gov 法令検索）:
   法人税法（昭和四十年法律第三十四号）            https://laws.e-gov.go.jp/law/340AC0000000034
   法人税法施行令（昭和四十年政令第九十七号）      https://laws.e-gov.go.jp/law/340CO0000000097
   法人税法施行規則（昭和四十年大蔵省令第十二号）  https://laws.e-gov.go.jp/law/340M50000040012
+  租税特別措置法（昭和三十二年法律第二十六号）    https://laws.e-gov.go.jp/law/332AC0000000026
+  租税特別措置法施行令（昭和三十二年政令第四十三号）https://laws.e-gov.go.jp/law/332CO0000000043
+  租税特別措置法施行規則（昭和三十二年大蔵省令第十五号）https://laws.e-gov.go.jp/law/332M50000040015
   本文 XML  : https://laws.e-gov.go.jp/api/1/lawdata/<法令ID>
   改正の情報: https://laws.e-gov.go.jp/api/2/laws?law_id=<法令ID>
 
@@ -20,7 +23,7 @@ data/horei.json を生成する。
     の最初の条で直前の見出しがないときは、その款・目などの名称を使う（いずれも e-Gov の表示と同じ並び）
   - 各条の「path」は編・章・節・款・目の見出しの並び（目次での絞り込みに使う）
   - 号の中の欄（Column、定義規定の「用語」と「意義」など）は全角空白でつなぐ
-載せないもの: 附則、別表のうち様式（施行規則の申告書等の様式）。附則と様式は e-Gov の原文で確認すること。
+載せないもの: 附則、租税特別措置法・同施行令・同施行規則の第三章以外の章と別表、別表のうち様式（施行規則の申告書等の様式）。附則と様式は e-Gov の原文で確認すること。
 """
 
 import argparse
@@ -33,10 +36,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 LAWS = [
-    # (source, 法令ID, 表示名)
-    ("hojinzeiho", "340AC0000000034", "法人税法"),
-    ("hojinzeirei", "340CO0000000097", "法人税法施行令"),
-    ("hojinzeikisoku", "340M50000040012", "法人税法施行規則"),
+    # (source, 法令ID, 表示名, 取り出す章の名前（None は本則の全部と別表）)
+    ("hojinzeiho", "340AC0000000034", "法人税法", None),
+    ("hojinzeirei", "340CO0000000097", "法人税法施行令", None),
+    ("hojinzeikisoku", "340M50000040012", "法人税法施行規則", None),
+    # 租税特別措置法・同施行令・同施行規則は、法人税に関する「第三章　法人税法の特例」だけ
+    ("sochihou", "332AC0000000026", "租税特別措置法", "法人税法の特例"),
+    ("sochirei", "332CO0000000043", "租税特別措置法施行令", "法人税法の特例"),
+    ("sochikisoku", "332M50000040015", "租税特別措置法施行規則", "法人税法の特例"),
 ]
 XML_URL = "https://laws.e-gov.go.jp/api/1/lawdata/"
 INFO_URL = "https://laws.e-gov.go.jp/api/2/laws?law_id="
@@ -155,7 +162,7 @@ def article_blocks(a):
     return blocks
 
 
-def law_records(source, law_id, name):
+def law_records(source, law_id, name, chapter=None):
     root = ET.fromstring(get(XML_URL + law_id))
     if root.findtext("Result/Code") != "0":
         raise SystemExit("e-Gov API のエラー（%s）: %s" % (name, root.findtext("Result/Message") or ""))
@@ -172,6 +179,9 @@ def law_records(source, law_id, name):
         for c in e:
             if c.tag in LEVELS:
                 t = clean(text(c.find(c.tag + "Title")))
+                # 章を指定した法令は、その章（第三章　法人税法の特例 など）だけを取り出す
+                if chapter and c.tag == "Chapter" and not path and chapter not in t:
+                    continue
                 state["fresh"] = True
                 walk(c, path + [t], anchor + ["%s_%s" % (LEVELS[c.tag], c.get("Num"))])
             elif c.tag == "Article":
@@ -210,7 +220,7 @@ def law_records(source, law_id, name):
 
     walk(body.find("MainProvision"), [], [])
     # 別表（表のみ。様式 AppdxStyle は載せない）
-    for i, ap in enumerate(body.findall("AppdxTable"), 1):
+    for i, ap in enumerate(body.findall("AppdxTable") if not chapter else [], 1):
         no = clean(text(ap.find("AppdxTableTitle")))
         rel = clean(text(ap.find("RelatedArticleNum")))
         blocks = []
@@ -234,7 +244,7 @@ def law_records(source, law_id, name):
             "blocks": blocks,
             "url": LAW_URL + law_id,
         })
-    if len(records) < 100:
+    if len(records) < (50 if chapter else 100):
         raise SystemExit("%s: 条を読み取れませんでした（%d 件）。" % (name, len(records)))
     meta = {
         "label": name,
@@ -253,8 +263,10 @@ def main():
     ap.add_argument("--out", default=str(OUT_PATH))
     args = ap.parse_args()
     sources, records = {}, []
-    for source, law_id, name in LAWS:
-        meta, recs = law_records(source, law_id, name)
+    for source, law_id, name, chapter in LAWS:
+        meta, recs = law_records(source, law_id, name, chapter)
+        if chapter:
+            meta["chapter"] = recs[0]["path"][0] if recs and recs[0]["path"] else chapter
         sources[source] = meta
         records += recs
         print("%s：%d 件（最終改正 %s、施行 %s）" % (name, len(recs), meta["amendment_law_num"], meta["amendment_enforcement_date"]), file=sys.stderr)
