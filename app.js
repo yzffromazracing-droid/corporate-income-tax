@@ -14,17 +14,23 @@
     hl: { source: "hojinzeiho", label: "法人税法", short: "法人税法", law: true },
     hr: { source: "hojinzeirei", label: "法人税法施行令", short: "施行令", law: true },
     hk: { source: "hojinzeikisoku", label: "法人税法施行規則", short: "施行規則", law: true },
+    sh: { source: "sochihou", label: "租税特別措置法", short: "措置法", law: true },
+    sr: { source: "sochirei", label: "租税特別措置法施行令", short: "措置法施行令", law: true },
+    sk: { source: "sochikisoku", label: "租税特別措置法施行規則", short: "措置法施行規則", law: true },
   };
-  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq", taisei: "tk", hojinzeiho: "hl", hojinzeirei: "hr", hojinzeikisoku: "hk" };
+  var TYPE_OF = { tsutatsu: "tsu", sochiho: "so", taxanswer: "ta", shitsugi: "qa", bunsho: "bk", faq: "fq", taisei: "tk", hojinzeiho: "hl", hojinzeirei: "hr", hojinzeikisoku: "hk", sochihou: "sh", sochirei: "sr", sochikisoku: "sk" };
   var TABS = ["dict", "taisei", "horei", "tsu", "nta"];
   // サブタブのあるタブ（先頭が既定）
-  var SUBS = { horei: ["hl", "hr", "hk"], tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
+  var SUBS = { horei: ["hl", "hr", "hk", "sh", "sr", "sk"], tsu: ["kihon", "so"], nta: ["ta", "qa", "bk", "fq"] };
   // 種別ごとの掲載先（タブ・サブタブ・一覧の要素ID接頭辞）
   var HOME = {
     tk: { tab: "taisei", sub: "taisei" },
     hl: { tab: "horei", sub: "hl" },
     hr: { tab: "horei", sub: "hr" },
     hk: { tab: "horei", sub: "hk" },
+    sh: { tab: "horei", sub: "sh" },
+    sr: { tab: "horei", sub: "sr" },
+    sk: { tab: "horei", sub: "sk" },
     tsu: { tab: "tsu", sub: "kihon" },
     so: { tab: "tsu", sub: "so" },
     ta: { tab: "nta", sub: "ta" },
@@ -258,15 +264,20 @@
 
   /* ---------- 法令の条番号へのリンク ---------- */
 
-  var LAW_SRC = { hl: "hojinzeiho", hr: "hojinzeirei", hk: "hojinzeikisoku" };
+  var LAW_SRC = { hl: "hojinzeiho", hr: "hojinzeirei", hk: "hojinzeikisoku", sh: "sochihou", sr: "sochirei", sk: "sochikisoku" };
   // 条番号の前の法令名 → 法令。「法」「令」「規則」の略称は、通達（基本通達・措置法通達の凡例）と施行令・施行規則の本文で使われる
-  var LAW_PREFIX = { 法人税法: "hl", 法人税法施行令: "hr", 法人税法施行規則: "hk", 法: "hl", 令: "hr", 規則: "hk" };
-  var ABBR_DOCS = { tsu: true, so: true, hr: true, hk: true };
+  var LAW_PREFIX = {
+    法人税法: "hl", 法人税法施行令: "hr", 法人税法施行規則: "hk", 法: "hl", 令: "hr", 規則: "hk",
+    租税特別措置法: "sh", 租税特別措置法施行令: "sr", 租税特別措置法施行規則: "sk", 措置法: "sh", 措置法令: "sr", 措置法規則: "sk",
+  };
+  var ABBR_DOCS = { tsu: true, so: true, hr: true, hk: true, sr: true, sk: true };
+  // 租税特別措置法施行令・施行規則の本文では「法」は租税特別措置法、「令」は同施行令を指す
+  var SOCHI_ABBR = { sr: { 法: "sh" }, sk: { 法: "sh", 令: "sr" } };
   // 質疑応答事例・タックスアンサー等の根拠法令の略称（法法 22 の 2 ①、法令 13、法規 27 など）
-  var LAW_ABBR = { 法法: "hl", 法令: "hr", 法規: "hk" };
+  var LAW_ABBR = { 法法: "hl", 法令: "hr", 法規: "hk", 措法: "sh", 措令: "sr", 措規: "sk" };
   var KNUM = "0-9０-９〇一二三四五六七八九十百千";
-  var REF_RE = new RegExp("(法人税法施行規則|法人税法施行令|法人税法|規則|法|令)?第([" + KNUM + "]+)条((?:の[" + KNUM + "]+)*)", "g");
-  var ABBR_RE = /(法法|法令|法規)([0-9０-９]+(?:の[0-9０-９]+)*)/g;
+  var REF_RE = new RegExp("(租税特別措置法施行規則|租税特別措置法施行令|租税特別措置法|措置法規則|措置法令|措置法|法人税法施行規則|法人税法施行令|法人税法|規則|法|令)?第([" + KNUM + "]+)条((?:の[" + KNUM + "]+)*)", "g");
+  var ABBR_RE = /(法法|法令|法規|措法|措令|措規)([0-9０-９]+(?:の[0-9０-９]+)*)/g;
   // 同じ法令の条名を並べるときのつなぎ（項・号・見出しの括弧・「及び」など）。これだけを挟む条番号は前の条番号と同じ法令とみなす
   var CHAIN_RE = new RegExp(
     "^(?:第[" + KNUM + "]+(?:項|号)(?:の[" + KNUM + "]+)*|[イロハニホヘトチリヌルヲワカヨタレソツネナラムウ]|[(（][0-9０-９一二三四五六七八九十]+[)）]|《[^》]*》|（[^（）]*）|各号|、|，|及び|又は|並びに|若しくは|から|まで|\\s)*$"
@@ -323,8 +334,8 @@
         var abbr = prefix.length <= 2;
         if (isKanji(before)) law = null;
         else if (abbr && !ABBR_DOCS[docType]) law = null;
-        else law = LAW_PREFIX[prefix];
-        if (prefix === "法" && docType === "hl") law = null;
+        else law = (SOCHI_ABBR[docType] || {})[prefix] || LAW_PREFIX[prefix];
+        if (prefix === "法" && (docType === "hl" || docType === "sh")) law = null;
       } else if (chained) {
         law = prevLaw;
       } else if (LAW_SRC[docType] && !isKanji(before) && before !== "）" && before !== ")") {
@@ -1513,6 +1524,9 @@
     setupDocTab("hl", { only: "hl", allLabel: "すべての編・章（目次）", tree: true });
     setupDocTab("hr", { only: "hr", allLabel: "すべての編・章（目次）", tree: true });
     setupDocTab("hk", { only: "hk", allLabel: "すべての編・章（目次）", tree: true });
+    setupDocTab("sh", { only: "sh", allLabel: "第三章　法人税法の特例（目次）", tree: true });
+    setupDocTab("sr", { only: "sr", allLabel: "第三章　法人税法の特例（目次）", tree: true });
+    setupDocTab("sk", { only: "sk", allLabel: "第三章　法人税法の特例（目次）", tree: true });
     applyFocus();
   }
 
@@ -1550,7 +1564,7 @@
         $("taisei-count").textContent = "data/taisei.json を読み込めませんでした（scripts/fetch_taisei.py で生成してください）。";
       });
       lawsLoaded.then(addLaws, function () {
-        ["hl", "hr", "hk"].forEach(function (c) {
+        ["hl", "hr", "hk", "sh", "sr", "sk"].forEach(function (c) {
           $(c + "-count").textContent = "data/horei.json を読み込めませんでした（scripts/fetch_horei.py で生成してください）。";
         });
       });

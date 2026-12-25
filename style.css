@@ -312,13 +312,19 @@ h5.article-h { font-size: 0.92rem; }
 .item-hl { border-left-color: var(--hi); }
 .item-hr { border-left-color: var(--k8); }
 .item-hk { border-left-color: var(--men); }
+.badge-sh { color: var(--hi); background: var(--hi-bg); }
+.badge-sr { color: var(--k8); background: var(--k8-bg); }
+.badge-sk { color: var(--men); background: var(--men-bg); }
+.item-sh { border-left-color: var(--hi); }
+.item-sr { border-left-color: var(--k8); }
+.item-sk { border-left-color: var(--men); }
 
 /* 本文中の条番号（法令タブの該当条へのリンク） */
 .law-ref { color: var(--accent); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
 .law-ref:hover { text-decoration-style: solid; }
 
 /* 法令の項・号（項番号・号名のあとを字下げしてそろえる） */
-.item-hl .article-p, .item-hr .article-p, .item-hk .article-p { padding-left: 1em; text-indent: -1em; }
+.item-hl .article-p, .item-hr .article-p, .item-hk .article-p, .item-sh .article-p, .item-sr .article-p, .item-sk .article-p { padding-left: 1em; text-indent: -1em; }
 .article-i { margin-bottom: 4px; }
 .article-i1 { margin-left: 1em; }
 .article-i2 { margin-left: 2em; }
