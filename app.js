@@ -1415,6 +1415,16 @@
     };
   }
 
+  // サブタブを固定表示する位置（ヘッダーの高さ）を CSS 変数に入れる
+  (function () {
+    var header = document.querySelector(".site-header");
+    if (!header) return;
+    function setH() { document.documentElement.style.setProperty("--header-h", header.offsetHeight + "px"); }
+    setH();
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(header);
+    else window.addEventListener("resize", setH);
+  })();
+
   function init(data) {
     ARTICLES = data.records.map(toArticle);
 
