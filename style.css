@@ -391,7 +391,8 @@ h5.article-h { font-size: 0.92rem; }
 .focus-bar { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
 
 /* 国税庁の記事のサブタブ */
-.subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
+/* サブタブは下にスクロールしてもヘッダーの下に固定する（--header-h は app.js がヘッダーの高さを入れる） */
+.subtabs { display: flex; gap: 6px; margin: 0 -16px 12px; padding: 8px 16px; position: sticky; top: var(--header-h, 0px); z-index: 9; background: var(--bg); }
 .subtab {
   flex: 1;
   padding: 8px 10px;
