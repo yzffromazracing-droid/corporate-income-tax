@@ -649,6 +649,14 @@
         }
         renderList(true);
       },
+      // あとから読み込んだ項目（法令など）を一覧に加える
+      addItems: function (items) {
+        items.forEach(function (a) {
+          if (!opts.only || a.type === opts.only) list.push(a);
+        });
+        fillCategories();
+        renderList(false);
+      },
     };
 
     // 種別に応じて分類の選択肢を作り直す（国税庁の目次順）。益金・損金などではテーマの一覧にする
@@ -1500,6 +1508,8 @@
       n.textContent = (data.generated_at || "").slice(0, 10);
     });
     $("item-total").textContent += "・法令 " + data.records.length.toLocaleString() + " 条等";
+    // 辞書タブの横断検索にも法令の条を含める（テーマ別の整理には入らない）
+    INSTANCES.dict.addItems(ARTICLES.slice(base));
     setupDocTab("hl", { only: "hl", allLabel: "すべての編・章（目次）", tree: true });
     setupDocTab("hr", { only: "hr", allLabel: "すべての編・章（目次）", tree: true });
     setupDocTab("hk", { only: "hk", allLabel: "すべての編・章（目次）", tree: true });
