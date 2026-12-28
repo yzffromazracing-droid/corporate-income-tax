@@ -458,3 +458,6 @@ mark { background: #fff3a3; color: inherit; border-radius: 2px; padding: 0 1px; 
 .item-tk .article-table td:first-child { min-width: 6em; }
 /* 一覧（grid）の項目が中の表の幅で広がらないようにする */
 .results > li { min-width: 0; }
+
+/* 辞書・税制改正タブの絞り込み（区分・分類・見出し）も、下にスクロールしてもヘッダーの下に固定する */
+#tab-dict > .filters, #tab-taisei > .filters { position: sticky; top: var(--header-h, 0px); z-index: 9; background: var(--bg); margin-left: -16px; margin-right: -16px; padding: 8px 16px; }
